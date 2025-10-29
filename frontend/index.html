@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1976d2">
+    <title>Sistema de Registro de Incidencias</title>
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png"
+        href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==">
+
+    <!-- Estilos -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <h1>📋 Sistema de Registro de Incidencias</h1>
+            <div class="header-actions">
+                <span id="statusIndicator" class="status-indicator online" title="Estado de conexión">
+                    <span class="status-dot"></span>
+                    <span class="status-text">Online</span>
+                </span>
+                <span id="syncStatus" class="sync-status" style="display:none;">
+                    <span class="sync-icon">⟳</span>
+                    <span class="sync-text">Sincronizando...</span>
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navegación (UNA SOLA VEZ) -->
+    <nav class="nav">
+        <div class="container">
+            <button class="nav-btn active" data-view="dashboard">📊 Dashboard</button>
+            <button class="nav-btn" data-view="incidentes">📝 Incidentes</button>
+            <button class="nav-btn" data-view="nuevo">➕ Nuevo</button>
+            <button class="nav-btn" data-view="reportes">📈 Reportes</button>
+            <button class="nav-btn" data-view="importar">📤 Importar</button>
+            <button class="nav-btn" data-view="practicantes">👥 Practicantes</button>
+        </div>
+    </nav>
+
+
+
+    <!-- Contenido Principal -->
+    <main class="main">
+        <div class="container">
+            <!-- Vista Dashboard -->
+            <section id="dashboard-view" class="view active">
+                <h2>Dashboard</h2>
+
+                <!-- Tarjetas de estadísticas -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">📊</div>
+                        <div class="stat-info">
+                            <span class="stat-label">Total Incidentes</span>
+                            <span class="stat-value" id="stat-total">0</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card alta">
+                        <div class="stat-icon">🔥</div>
+                        <div class="stat-info">
+                            <span class="stat-label">Prioridad Alta</span>
+                            <span class="stat-value" id="stat-alta">0</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card media">
+                        <div class="stat-icon">⚡</div>
+                        <div class="stat-info">
+                            <span class="stat-label">Prioridad Media</span>
+                            <span class="stat-value" id="stat-media">0</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card baja">
+                        <div class="stat-icon">✅</div>
+                        <div class="stat-info">
+                            <span class="stat-label">Prioridad Baja</span>
+                            <span class="stat-value" id="stat-baja">0</span>
+                        </div>
+                    </div>
+                </div>
+
+
+                <!-- Gráfico de prioridades -->
+                <div class="chart-container">
+                    <h3>Incidentes por Prioridad</h3>
+                    <canvas id="priorityChart"></canvas>
+                </div>
+
+                <!-- Últimos incidentes -->
+                <div class="recent-incidents">
+                    <h3>Últimos Incidentes Registrados</h3>
+                    <div id="recentList" class="incident-list"></div>
+                </div>
+            </section>
+
+            <!-- Vista Lista de Incidentes -->
+            <section id="incidentes-view" class="view">
+                <div class="view-header">
+                    <h2>Incidentes Registrados</h2>
+                    <div class="filters">
+                        <input type="search" id="searchInput" placeholder="🔍 Buscar por oficina, practicante, sede, descripción...">
+
+
+                        <select id="filterPrioridad">
+                            <option value="">Todas las prioridades</option>
+                            <option value="Alta">Alta</option>
+                            <option value="Media">Media</option>
+                            <option value="Baja">Baja</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="incidentesList" class="incident-list"></div>
+            </section>
+
+            <!-- Vista Nuevo Incidente -->
+            <section id="nuevo-view" class="view">
+                <h2>Registrar Nuevo Incidente</h2>
+
+                <form id="incidenteForm" class="form">
+                    <div class="form-section">
+                        <h3>📅 Información Temporal</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="fechaIncidente">Fecha del Incidente *</label>
+                                <input type="date" id="fechaIncidente" name="fechaIncidente" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="horaIncidente">Hora *</label>
+                                <input type="time" id="horaIncidente" name="horaIncidente" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3>👤 Datos del Usuario</h3>
+                        <div class="form-group">
+                            <label for="codigoTrabajador">Código del Trabajador</label>
+                            <input type="text" id="codigoTrabajador" name="codigoTrabajador" placeholder="Ej: 1040101"
+                                list="usuariosList">
+                            <datalist id="usuariosList"></datalist>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="dni">DNI</label>
+                                <input type="text" id="dni" name="dni" maxlength="8" placeholder="12345678">
+                            </div>
+                            <div class="form-group">
+                                <label for="nombreUsuario">Nombre del Usuario</label>
+                                <input type="text" id="nombreUsuario" name="nombreUsuario"
+                                    placeholder="Nombre completo">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="oficina">Oficina</label>
+                                <input type="text" id="oficina" name="oficina" placeholder="Ej: Informática">
+                            </div>
+                            <div class="form-group">
+                                <label for="sede">Sede/Edificio</label>
+                                <select id="sede" name="sede">
+                                    <option value="">Seleccionar...</option>
+                                    <option value="C.U.">C.U.</option>
+                                    <option value="Ed. Cont.">Ed. Cont.</option>
+                                    <option value="Otro">Otro</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Campo condicional para "Otro" sede -->
+                        <div class="form-group" id="sedeOtroContainer" style="display:none;">
+                            <label for="sedeOtro">Especificar sede:</label>
+                            <input type="text" id="sedeOtro" name="sedeOtro" placeholder="Ingrese el nombre de la sede">
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3>🔧 Información del Incidente</h3>
+                        <div class="form-group">
+                            <label for="tipoIncidente">Tipo de Incidente</label>
+                            <select id="tipoIncidente" name="tipoIncidente">
+                                <option value="">Seleccionar...</option>
+                                <option value="Internet">Internet</option>
+                                <option value="Software">Software</option>
+                                <option value="Hardware">Hardware</option>
+                                <option value="Otro">Otro</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="descripcionIncidente">Descripción del Incidente *</label>
+                            <textarea id="descripcionIncidente" name="descripcionIncidente" rows="4" required
+                                placeholder="Describa detalladamente el incidente..."></textarea>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3>👨‍💼 Asignación</h3>
+
+                        <div class="form-group">
+                            <label for="personalAsignado">Personal Asignado (selecciona varios)</label>
+                            <div id="personalCheckboxes" class="checkbox-grid">
+                                <!-- Se llenará dinámicamente con JavaScript -->
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="prioridad">Prioridad</label>
+                            <select id="prioridad" name="prioridad">
+                                <option value="Media">Media</option>
+                                <option value="Baja">Baja</option>
+                                <option value="Alta">Alta</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3>📝 Resolución (Opcional)</h3>
+                        <div class="form-group">
+                            <label for="detalleSolucion">Detalle de Solución</label>
+                            <textarea id="detalleSolucion" name="detalleSolucion" rows="3"
+                                placeholder="Descripción de la solución aplicada..."></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="observaciones">Observaciones</label>
+                            <textarea id="observaciones" name="observaciones" rows="2"
+                                placeholder="Comentarios adicionales..."></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="celularEncargado">Celular del Encargado</label>
+                            <input type="tel" id="celularEncargado" name="celularEncargado" maxlength="9"
+                                placeholder="987654321">
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">
+                            💾 Guardar Incidente
+                        </button>
+                        <button type="reset" class="btn btn-secondary">
+                            🔄 Limpiar Formulario
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Vista Reportes -->
+            <section id="reportes-view" class="view">
+                <h2>📊 Reportes Avanzados</h2>
+
+                <div class="filter-section">
+                    <h3>Filtros de Búsqueda</h3>
+                    <div class="filter-grid">
+                        <div class="filter-group">
+                            <label for="reportFechaInicio">Fecha Inicio</label>
+                            <input type="date" id="reportFechaInicio">
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="reportFechaFin">Fecha Fin</label>
+                            <input type="date" id="reportFechaFin">
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="reportPersonal">Personal Técnico</label>
+                            <select id="reportPersonal">
+                                <option value="">Todos</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="reportSede">Sede</label>
+                            <select id="reportSede">
+                                <option value="">Todas</option>
+                                <option value="C.U.">C.U.</option>
+                                <option value="Ed. Cont.">Ed. Cont.</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="reportTipo">Tipo de Incidente</label>
+                            <select id="reportTipo">
+                                <option value="">Todos</option>
+                                <option value="Internet">Internet</option>
+                                <option value="Software">Software</option>
+                                <option value="Hardware">Hardware</option>
+                                <option value="Otro">Otro</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="reportPrioridad">Prioridad</label>
+                            <select id="reportPrioridad">
+                                <option value="">Todas</option>
+                                <option value="Alta">Alta</option>
+                                <option value="Media">Media</option>
+                                <option value="Baja">Baja</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-actions" style="margin-top:20px;">
+                        <button type="button" class="btn btn-primary" id="btnGenerarReporte">
+                            📊 Generar Reporte
+                        </button>
+                        <button type="button" class="btn btn-secondary" id="btnExportarExcel">
+                            📥 Exportar a Excel
+                        </button>
+                        <button type="button" class="btn btn-secondary" id="btnLimpiarFiltros">
+                            🔄 Limpiar Filtros
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Resultados -->
+                <div id="reportResultados" class="chart-container" style="margin-top:20px;">
+                    <!-- Se llenará con los resultados -->
+                </div>
+            </section>
+        </div>
+
+        <!-- Vista Importar CSV -->
+        <section id="importar-view" class="view">
+            <h2>📤 Importar Datos desde CSV</h2>
+
+            <div class="import-section">
+                <div class="import-instructions">
+                    <h3>📋 Instrucciones</h3>
+                    <ol>
+                        <li>Descarga tus datos de Google Sheets como CSV</li>
+                        <li>Asegúrate de que tenga estas columnas en orden:
+                            <ul style="margin-top:10px;color:#666;">
+                                <li>Fecha del Incidente</li>
+                                <li>Hora</li>
+                                <li>Código del Trabajador</li>
+                                <li>DNI</li>
+                                <li>Nombre de Usuario</li>
+                                <li>Oficina</li>
+                                <li>Sede</li>
+                                <li>Tipo de Incidente</li>
+                                <li>Descripción del Incidente</li>
+                                <li>Personal Asignado</li>
+                                <li>Prioridad</li>
+                                <li>Detalles de Solución</li>
+                                <li>Observación y Comentarios</li>
+                                <li>Celular de Encargado</li>
+                            </ul>
+                        </li>
+                        <li>Selecciona el archivo y haz clic en "Importar"</li>
+                    </ol>
+                </div>
+
+                <div class="import-upload">
+                    <h3>📁 Seleccionar Archivo CSV</h3>
+                    <input type="file" id="csvFileInput" accept=".csv" class="file-input">
+                    <button type="button" class="btn btn-primary" id="btnImportarCSV" disabled>
+                        📤 Importar Datos
+                    </button>
+                    <div id="importStatus" class="import-status"></div>
+                </div>
+
+                <div id="csvPreview" class="csv-preview" style="display:none;">
+                    <h3>Vista Previa (Primeras 5 filas)</h3>
+                    <div id="previewTable"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Vista Gestión de Practicantes -->
+        <section id="practicantes-view" class="view">
+            <h2>👥 Gestión de Practicantes OTI</h2>
+
+            <div class="practicantes-container">
+                <!-- Formulario para agregar/editar -->
+                <div class="practicante-form-container">
+                    <h3>➕ Agregar Practicante</h3>
+                    <form id="practicanteForm" class="form-compact">
+                        <input type="hidden" id="practicante_id">
+
+                        <div class="form-group">
+                            <label for="practicante_nombre">Nombre Completo *</label>
+                            <input type="text" id="practicante_nombre" required
+                                placeholder="Ej: Rigoberto Aquisi Accha">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="practicante_email">Email (opcional)</label>
+                            <input type="email" id="practicante_email" placeholder="practicante@unap.edu.pe">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="practicante_especialidad">Especialidad (opcional)</label>
+                            <input type="text" id="practicante_especialidad"
+                                placeholder="Ej: Redes, Soporte, Desarrollo">
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">
+                                💾 Guardar
+                            </button>
+                            <button type="button" class="btn btn-secondary" id="btnCancelarPracticante">
+                                ❌ Cancelar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Lista de practicantes -->
+                <div class="practicantes-list-container">
+                    <h3>📋 Lista de Practicantes</h3>
+                    <div id="practicantesList" class="practicantes-list">
+                        <!-- Se llenará dinámicamente -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 Sistema de Registro de Incidencias - Facultad de Tecnología Informática</p>
+            <p class="offline-notice" style="display:none;">
+                ⚠️ Modo Offline - Los datos se sincronizarán al recuperar conexión
+            </p>
+        </div>
+    </footer>
+
+    <!-- Modal para detalles de incidente -->
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close">&times;</span>
+            <h2>Detalle del Incidente</h2>
+            <div id="modalBody"></div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="window.print()">
+                    🖨️ Imprimir
+                </button>
+                <button class="btn btn-primary" id="downloadPdfBtn">
+                    📄 Descargar PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <!-- Scripts -->
+    <script src="js/db.js"></script>
+    <script src="js/sync.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script src="js/forms.js"></script>
+    <script src="js/reportes.js"></script>
+    <script src="js/importar.js"></script>
+    <script src="js/app.js"></script>
+
+</body>
+
+</html>
